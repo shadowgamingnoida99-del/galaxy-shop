@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Galaxy Shop</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Segoe UI',sans-serif;background:linear-gradient(135deg,#0a0a0f,#1a0a2e);color:#fff;padding:20px}
+        .container{max-width:1400px;margin:0 auto}
+        .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;padding-bottom:20px;border-bottom:2px solid #ff44cc}
+        .header h1{background:linear-gradient(135deg,#ff44cc,#aa44ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+        .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-bottom:30px}
+        .stat-card{background:linear-gradient(135deg,#1a0a2e,#0f0a1a);padding:20px;border-radius:20px;text-align:center;border:1px solid rgba(255,68,204,0.4)}
+        .stat-number{font-size:36px;font-weight:700;background:linear-gradient(135deg,#ff44cc,#aa44ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+        .stat-label{font-size:12px;color:#888;margin-top:5px}
+        .tabs{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+        .tab{background:#1a0a2e;padding:10px 25px;border-radius:30px;cursor:pointer;border:1px solid rgba(255,68,204,0.3)}
+        .tab:hover{background:rgba(255,68,204,0.2)}
+        .tab.active{background:linear-gradient(135deg,#ff44cc,#aa44ff);color:#000;border:none}
+        .section{display:none;background:#1a0a2e;border-radius:20px;padding:20px;border:1px solid rgba(255,68,204,0.2)}
+        .section.active{display:block}
+        table{width:100%;border-collapse:collapse}
+        th,td{padding:12px;text-align:left;border-bottom:1px solid rgba(255,68,204,0.2)}
+        th{color:#ff44cc}
+        input,select{width:100%;padding:12px;background:#0a0a0f;border:1px solid #ff44cc;border-radius:10px;color:#fff;margin:8px 0}
+        button{background:linear-gradient(135deg,#ff44cc,#aa44ff);border:none;padding:12px 25px;border-radius:10px;color:#fff;font-weight:700;cursor:pointer;margin:5px}
+        button:hover{transform:scale(1.02)}
+        .btn-danger{background:#ff4444}
+        .btn-success{background:#00ff88;color:#000}
+        .key-code{font-family:monospace;background:#0a0a0f;padding:5px 10px;border-radius:5px;font-size:12px;color:#ff44cc}
+        .request-card{background:linear-gradient(135deg,#0f0a1a,#0a0a0f);padding:18px;border-radius:15px;margin-bottom:12px;border-left:4px solid #ffcc00}
+        .logout-btn{background:#ff4444;padding:10px 25px}
+        .refresh-btn{background:#00ff88;color:#000;padding:8px 15px;font-size:12px}
+        .card{background:#1a0a2e;padding:15px;border-radius:15px;margin-bottom:15px}
+        .auth-container{min-height:60vh;display:flex;justify-content:center;align-items:center;padding:20px}
+        .auth-box{background:linear-gradient(135deg,#1a0a2e,#0f0a1a);border-radius:30px;padding:35px 25px;width:100%;max-width:360px;border:1px solid rgba(255,0,255,0.4)}
+        .auth-box h1{background:linear-gradient(135deg,#ff44cc,#aa44ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-align:center}
+        .auth-input{width:100%;padding:14px;background:#0a0a0f;border:1px solid #ff44cc;border-radius:25px;color:#fff;margin:8px 0}
+        .toast{position:fixed;bottom:30px;right:30px;background:linear-gradient(135deg,#ff44cc,#aa44ff);color:#fff;padding:12px 20px;border-radius:30px;z-index:9999;display:none;font-weight:700}
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>👑 GALAXY ADMIN PANEL</h1><div><button class="refresh-btn" onclick="location.reload()">🔄 Refresh</button><button class="logout-btn" onclick="adminLogout()">🚪 Logout</button></div></div>
+
+    <div id="adminLoginView" class="auth-container">
+        <div class="auth-box">
+            <h1>👑 ADMIN LOGIN</h1>
+            <input type="password" id="adminPass" class="auth-input" placeholder="Enter Secret Password">
+            <button class="auth-btn" onclick="adminLogin()">ACCESS →</button>
+            <div id="adminLoginError" style="color:#ff6666;text-align:center;margin-top:10px;"></div>
+        </div>
+    </div>
+
+    <div id="adminDashboard" style="display:none;">
+        <div class="stats-grid">
+            <div class="stat-card"><div class="stat-number" id="totalUsers">0</div><div class="stat-label">Users</div></div>
+            <div class="stat-card"><div class="stat-number" id="totalRequests">0</div><div class="stat-label">Pending Requests</div></div>
+            <div class="stat-card"><div class="stat-number" id="totalKeys">0</div><div class="stat-label">Keys Sold</div></div>
+            <div class="stat-card"><div class="stat-number" id="totalRevenue">₹0</div><div class="stat-label">Revenue</div></div>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="showAdminTab('requests')">📝 KEY REQUESTS</div>
+            <div class="tab" onclick="showAdminTab('users')">👤 USERS</div>
+            <div class="tab" onclick="showAdminTab('keys')">🔑 ALL KEYS</div>
+            <div class="tab" onclick="showAdminTab('addbalance')">➕ ADD BALANCE</div>
+        </div>
+
+        <div id="adminRequestsSection" class="section active">
+            <h3>📝 Pending Key Requests</h3>
+            <div id="requestsList"></div>
+        </div>
+
+        <div id="adminUsersSection" class="section"><div style="overflow-x:auto;"><table><thead><tr><th>ID</th><th>Username</th><th>Name</th><th>Balance</th><th>Keys</th><th>Actions</th></tr></thead><tbody id="adminUsersList"></tbody></table></div></div>
+
+        <div id="adminKeysSection" class="section"><div id="adminKeysList"></div></div>
+
+        <div id="adminAddbalanceSection" class="section"><div class="card"><h3>💰 Add/Remove Balance</h3><select id="balanceUserSelect"><option>Select User</option></select><input type="number" id="balanceAmount" placeholder="Amount"><select id="balanceAction"><option value="add">➕ Add</option><option value="remove">➖ Remove</option></select><button onclick="adminUpdateBalance()">Update</button></div></div>
+    </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+    let db={users:[],requests:[],keys:[]};
+
+    function showToast(msg,isError=false){let t=document.getElementById("toast");t.innerText=msg;t.style.background=isError?"#ff4444":"linear-gradient(135deg,#ff44cc,#aa44ff)";t.style.display="block";setTimeout(()=>t.style.display="none",3000);}
+
+    function loadDB(){
+        let userDB=localStorage.getItem("galaxy_users_secure");
+        if(userDB){let data=JSON.parse(userDB);db.users=[];let added=new Set();for(let k in data){if(data[k]&&data[k].userId&&!added.has(data[k].userId)){added.add(data[k].userId);db.users.push(data[k]);}}}else{db.users=[];}
+        let reqDB=localStorage.getItem("galaxy_all_requests");db.requests=reqDB?JSON.parse(reqDB):[];
+        let keysDB=localStorage.getItem("galaxy_keys_db");db.keys=keysDB?JSON.parse(keysDB):[];
+        updateStats();renderUsers();renderKeys();renderRequests();populateSelects();
+    }
+
+    function saveDB(){localStorage.setItem("galaxy_keys_db",JSON.stringify(db.keys));localStorage.setItem("galaxy_all_requests",JSON.stringify(db.requests));}
+
+    function updateStats(){
+        document.getElementById("totalUsers").innerHTML=db.users.length;
+        document.getElementById("totalRequests").innerHTML=db.requests.filter(r=>r.status==="pending").length;
+        document.getElementById("totalKeys").innerHTML=db.keys.length;
+        document.getElementById("totalRevenue").innerHTML="₹"+(db.keys.length*100);
+    }
+
+    function renderRequests(){
+        let container=document.getElementById("requestsList");
+        let pending=db.requests.filter(r=>r.status==="pending");
+        if(pending.length===0){container.innerHTML='<div style="text-align:center;padding:40px;">✅ No pending requests</div>';return;}
+        container.innerHTML="";
+        pending.forEach(req=>{
+            container.innerHTML+=`
+                <div class="request-card" id="req-${req.id}">
+                    <div><strong>👤 User:</strong> ${req.userFullname || req.userName} (@${req.userName})</div>
+                    <div><strong>🎮 Product:</strong> ${req.product}</div>
+                    <div><strong>⏱️ Duration:</strong> ${req.duration}</div>
+                    <div><strong>💰 Amount:</strong> <span style="color:#ff44cc;">₹${req.price}</span></div>
+                    <div><strong>📅 Date:</strong> ${req.date}</div>
+                    <div style="margin-top:15px;">
+                        <input type="text" id="keyInput-${req.id}" class="auth-input" placeholder="Enter Key (e.g., GLX-ABCD-123456)" style="width:70%;display:inline-block;">
+                        <button class="btn-success" onclick="approveRequestWithKey('${req.id}', '${req.userId}', '${req.product}', '${req.duration}')">✅ Submit Key</button>
+                        <button class="btn-danger" onclick="rejectRequest('${req.id}')">❌ Reject</button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function approveRequestWithKey(reqId, userId, product, duration){
+        let keyInput=document.getElementById(`keyInput-${reqId}`);
+        let key=keyInput.value.trim();
+        if(!key){showToast("❌ Please enter a key!",true);return;}
+        let user=db.users.find(u=>u.userId===userId);
+        if(!user){showToast("User not found!",true);return;}
+        if(!user.keys)user.keys=[];
+        user.keys.push({product:product,duration:duration,key:key,date:new Date().toLocaleString()});
+        let request=db.requests.find(r=>r.id===reqId);
+        if(request){request.status="approved";request.key=key;}
+        if(user.requests){let userReq=user.requests.find(r=>r.id===reqId);if(userReq){userReq.status="approved";userReq.key=key;}}
+        if(user.transactions){let pendingTxn=user.transactions.find(t=>t.item && t.item.includes("Request Sent"));if(pendingTxn){pendingTxn.item=pendingTxn.item.replace("Request Sent","✅ Approved");}}
+        db.keys.push({key:key,product:product,duration:duration,owner:user.username,status:"active",date:new Date().toLocaleString()});
+        let userDB=localStorage.getItem("galaxy_users_secure");
+        let users=userDB?JSON.parse(userDB):{};
+        users[user.username.toLowerCase()]=user;
+        if(user.email)users[user.email.toLowerCase()]=user;
+        localStorage.setItem("galaxy_users_secure",JSON.stringify(users));
+        saveDB();
+        showToast(`✅ Key sent to ${user.username}!`);
+        loadDB();
+    }
+
+    function rejectRequest(reqId){
+        let request=db.requests.find(r=>r.id===reqId);
+        if(request){
+            request.status="rejected";
+            let user=db.users.find(u=>u.userId===request.userId);
+            if(user){
+                user.wallet=(user.wallet||0)+request.price;
+                if(!user.transactions)user.transactions=[];
+                user.transactions.unshift({date:new Date().toLocaleString(),type:"credit",amount:request.price,item:"Refund: Request rejected"});
+                if(user.requests){let userReq=user.requests.find(r=>r.id===reqId);if(userReq)userReq.status="rejected";}
+                let userDB=localStorage.getItem("galaxy_users_secure");
+                let users=userDB?JSON.parse(userDB):{};
+                users[user.username.toLowerCase()]=user;
+                if(user.email)users[user.email.toLowerCase()]=user;
+                localStorage.setItem("galaxy_users_secure",JSON.stringify(users));
+            }
+            saveDB();
+            loadDB();
+            showToast("❌ Request rejected! Balance refunded.");
+        }
+    }
+
+    function renderUsers(){
+        let html="";
+        db.users.forEach(u=>{html+=`<tr><td class="key-code">${u.userId}</td><td><strong>${u.username}</strong></td><td>${u.fullname}</td><td style="color:#ff44cc;">₹${u.wallet||0}</td><td>${u.keys?.length||0}</td><td><button class="btn-danger" onclick="deleteUser('${u.userId}')">Delete</button></td>`;});
+        document.getElementById("adminUsersList").innerHTML=html||'<tr><td colspan="6">No users</td>';
+    }
+
+    function renderKeys(){
+        let html="";
+        db.keys.forEach(k=>{html+=`<tr><td class="key-code">${k.key}</td><td>${k.product}</td><td>${k.owner}</td><td style="color:#00ff88;">${k.status}</td><td><button class="btn-danger" onclick="revokeKey('${k.key}')">Revoke</button></td>`;});
+        document.getElementById("adminKeysList").innerHTML=html||'<tr><td colspan="5">No keys</td>';
+    }
+
+    function deleteUser(id){if(confirm("Delete?")){let userDB=localStorage.getItem("galaxy_users_secure");let users=userDB?JSON.parse(userDB):{};let toDelete=null;for(let k in users){if(users[k].userId===id){toDelete=users[k];break;}}if(toDelete){delete users[toDelete.username.toLowerCase()];delete users[toDelete.email.toLowerCase()];localStorage.setItem("galaxy_users_secure",JSON.stringify(users));loadDB();showToast("User deleted!");}}}
+    function revokeKey(key){let k=db.keys.find(k=>k.key===key);if(k){k.status="revoked";saveDB();renderKeys();showToast("Key revoked!");}}
+    
+    function adminUpdateBalance(){
+        let userId=document.getElementById("balanceUserSelect").value,amount=parseInt(document.getElementById("balanceAmount").value),action=document.getElementById("balanceAction").value;
+        let user=db.users.find(u=>u.userId===userId);
+        if(!user){showToast("User not found!",true);return;}
+        if(action==="add"){user.wallet=(user.wallet||0)+amount;if(!user.transactions)user.transactions=[];user.transactions.unshift({date:new Date().toLocaleString(),type:"credit",amount:amount,item:"Added by Admin"});showToast(`✅ ₹${amount} added to ${user.username}`);}
+        else{if((user.wallet||0)>=amount){user.wallet-=amount;if(!user.transactions)user.transactions=[];user.transactions.unshift({date:new Date().toLocaleString(),type:"debit",amount:amount,item:"Removed by Admin"});showToast(`✅ ₹${amount} removed from ${user.username}`);}else{showToast("Insufficient balance!",true);return;}}
+        let userDB=localStorage.getItem("galaxy_users_secure");let users=userDB?JSON.parse(userDB):{};users[user.username.toLowerCase()]=user;if(user.email)users[user.email.toLowerCase()]=user;localStorage.setItem("galaxy_users_secure",JSON.stringify(users));loadDB();
+    }
+
+    function populateSelects(){
+        let bs=document.getElementById("balanceUserSelect");
+        bs.innerHTML='<option>Select User</option>';
+        db.users.forEach(u=>{bs.innerHTML+=`<option value="${u.userId}">${u.username} (₹${u.wallet||0})</option>`;});
+    }
+
+    function showAdminTab(tab){
+        document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+        document.getElementById("admin"+tab.charAt(0).toUpperCase()+tab.slice(1)+"Section").classList.add('active');
+        document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+        event.target.classList.add('active');
+        if(tab==='requests')renderRequests();
+    }
+
+    function adminLogin(){let pass=document.getElementById("adminPass").value;if(pass==="Galaxy@123"){document.getElementById("adminLoginView").style.display="none";document.getElementById("adminDashboard").style.display="block";loadDB();showToast("Welcome Admin!");}else{document.getElementById("adminLoginError").innerText="❌ Wrong Password!";}}
+    function adminLogout(){document.getElementById("adminLoginView").style.display="block";document.getElementById("adminDashboard").style.display="none";document.getElementById("adminPass").value="";showToast("Logged out!");}
+</script>
+</body>
+</html>
